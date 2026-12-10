@@ -7,12 +7,12 @@
       {
         "architecture": "amd64",
         "os": "linux",
-        "digest": "sha256:4eded1992ef54c176e93958ceb8fb83baaf6fb5ea8b91c1ba8db342374600713"
+        "digest": "sha256:02e190fb2cbb1da6c6f98e925edecf196894ac13dcc1fd3a1e1c3beaf279a1b9"
       },
       {
         "architecture": "arm64",
         "os": "linux",
-        "digest": "sha256:28c9be6d4cf4b606b48128232c6692f856d9ad346d9d4e5abf63661b969df4fa"
+        "digest": "sha256:746dafd5a3e00c0af315ea3fd868d5e1968b4c640c4cb1a315bb0333a2da1084"
       }
     ]
   }
