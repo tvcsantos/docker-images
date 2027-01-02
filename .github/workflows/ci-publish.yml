@@ -13,12 +13,12 @@ jobs:
       ids: ${{ steps.get-ids.outputs.result }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Install dependencies
         shell: bash
@@ -28,7 +28,7 @@ jobs:
 
       - name: Get Images from Manifest
         id: get-ids
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           # language=typescript
           script: |
@@ -52,12 +52,12 @@ jobs:
         id: ${{ fromJSON(needs.get-images.outputs.ids) }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Install dependencies
         shell: bash
@@ -68,7 +68,7 @@ jobs:
 
       - name: Check for updates
         id: check-for-updates
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           CONFIGURATION_ID: ${{ matrix.id }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -76,117 +76,23 @@ jobs:
           result-encoding: string
           # language=typescript
           script: |
-            // noinspection TypeScriptUnresolvedReference
-
-            const { CONFIGURATION_ID, GH_TOKEN } = process.env;
-            
-            core.info(`Checking for updates for configuration ${CONFIGURATION_ID}`);
-            
-            const fs = require('fs/promises');
-            const axios = require('axios');
-
-            const manifest = JSON.parse(await fs.readFile('manifest.json', 'utf8'));
-
-            // find configuration with id
-            const configuration = manifest.find(c => c.id === CONFIGURATION_ID);
-            const image = configuration.image;
-            const registry = configuration.registry;
-            let platforms = configuration.platforms;
-            const [imageName, tag] = image.split(':');
-            if (!platforms) {
-                platforms = [];
-                configuration.platforms = platforms;
-            }
-            
-            core.info(`Checking for updates for image ${image}`);
-            
-            let data;
-            switch (registry) {
-                case 'ghcr.io': {
-                    core.info(`Checking on GitHub Container Registry`);
-                    // 1. Request an anonymous pull token for this repo
-                    const tokenResp = await axios.get('https://ghcr.io/token', {
-                      params: {
-                        service: 'ghcr.io',
-                        scope: `repository:${imageName}:pull`
-                      },
-                      auth: { username: "oauth2", password: GH_TOKEN }
-                    });
-                    const token = tokenResp.data.token;
-                    core.info("Received token for ghcr.io");
-                
-                    // 2. Check the manifest for the given tag
-                    const manifestUrl = `https://ghcr.io/v2/${imageName}/manifests/${tag}`;
-                    const manifestResp = await axios.get(manifestUrl, {
-                      headers: {
-                        Authorization: `Bearer ${token}`,
-                        Accept: 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json'
-                      }
-                    });
-                    const images = manifestResp.data.manifests.map(manifest => {
-                        const {digest, platform} = manifest;
-                        const {os, architecture} = platform;
-                        return {
-                            architecture,
-                            os,
-                            digest
-                        };
-                    });
-                    data = {images};
-                    break;
-                }
-                case undefined: {
-                    core.info(`Checking on Docker Hub`);
-                    const result = await axios.get(`https://registry.hub.docker.com/v2/repositories/${imageName}/tags/${tag}/`);
-                    data = result.data;
-                    break;
-                }
-                default:
-                    throw new Error(`Unsupported registry: ${registry}`);
-            }
-            
-            core.info(`Received data for image ${image}: ${JSON.stringify(data, null, 2)}`);
-            
-            const platformsToUpdate = [];
-
-            for (const hubImage of (data.images || [])) {
-                const {architecture, os, digest} = hubImage;
-
-                let platform = platforms.find(p => p.architecture === architecture && p.os === os);
-
-                if (!platform) {
-                    platform = {architecture, os};
-                    configuration.platforms.push(platform);
-                }
-
-                const platformId = `${platform.os}/${platform.architecture}`;
-                
-                if (platform.digest !== digest) {
-                    core.info(`Image ${image} has a new digest for platform ${platformId}. Update required.`);
-                    platform.digest = digest;
-                    platformsToUpdate.push(platformId);
-                } else {
-                    core.info(`Image ${image} has the same digest for platform ${platformId}. No update required.`);
-                }
-            }
-
-            await fs.writeFile('updatedManifest.json', JSON.stringify(manifest, null, 2));
-            return platformsToUpdate.join(',');
+            const { default: checkForUpdates } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/check-for-updates.mjs`);
+            return await checkForUpdates({ core });
 
       - name: Set up Docker Buildx
         if: steps.check-for-updates.outputs.result != ''
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Login to Docuker Hub
         if: steps.check-for-updates.outputs.result != ''
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push
         if: steps.check-for-updates.outputs.result != ''
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.id }}
           platforms: ${{ steps.check-for-updates.outputs.result }}
