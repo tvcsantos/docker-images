@@ -2,6 +2,11 @@ name: Publish Docker images
 
 on:
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild and publish all images, even if nothing changed
+        type: boolean
+        default: false
   schedule:
     - cron: '0 0 * * *'
 
@@ -49,6 +54,7 @@ jobs:
         env:
           CONFIGURATION_ID: ${{ matrix.id }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REBUILD: ${{ inputs.rebuild }}
         with:
           result-encoding: string
           # language=typescript
@@ -75,6 +81,7 @@ jobs:
           platforms: ${{ steps.check-for-updates.outputs.result }}
           push: true
           pull: true
+          no-cache: ${{ inputs.rebuild == true }}
           tags: |
             ${{ github.repository_owner }}/${{ matrix.id }}:latest
           cache-from: type=gha # https://docs.docker.com/build/cache/backends/gha/

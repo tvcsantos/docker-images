@@ -14,10 +14,10 @@ const normalizeVariant = (architecture, variant) =>
 
 // Compares the digests in manifest.json with the registry, writes updatedManifest.json
 // and returns the platforms to build as a comma-separated string, or an empty string when
-// nothing changed. Any change returns every platform, because publishing only some of them
-// would drop the others from the tag.
+// nothing changed and no rebuild was requested. It always returns every platform, because
+// publishing only some of them would drop the others from the tag.
 export default async function checkForUpdates({ core }) {
-    const { CONFIGURATION_ID, GH_TOKEN } = process.env;
+    const { CONFIGURATION_ID, GH_TOKEN, REBUILD } = process.env;
 
     core.info(`Checking for updates for configuration ${CONFIGURATION_ID}`);
 
@@ -82,7 +82,10 @@ export default async function checkForUpdates({ core }) {
     core.info(`Received data for image ${image}: ${JSON.stringify(data, null, 2)}`);
 
     const supportedPlatforms = [];
-    let updateRequired = false;
+    let updateRequired = REBUILD === 'true';
+    if (updateRequired) {
+        core.info('Rebuild requested, so every platform will be built');
+    }
 
     for (const hubImage of (data.images || [])) {
         const {architecture, os, digest} = hubImage;

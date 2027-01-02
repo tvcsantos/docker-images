@@ -28,7 +28,7 @@ Each image needs a folder with a `Dockerfile` and a matching entry in [`manifest
 
 Leave out `platforms`. The [publish workflow](./.github/workflows/ci-publish.yml) fills it in and keeps it up to date.
 
-The workflow runs daily and can also be started manually by a maintainer. It compares the digests in `manifest.json` with the original image, then rebuilds and publishes every platform if any of them changed. Editing a `Dockerfile` alone doesn't trigger a new build. To publish such a change before the original image is next updated, remove the `platforms` field from its manifest entry in the same pull request.
+The workflow runs daily and can also be started manually by a maintainer. It compares the digests in `manifest.json` with the original image, then rebuilds and publishes every platform if any of them changed. Editing a `Dockerfile` alone doesn't trigger a new build. To publish such a change before the original image is next updated, a maintainer can run the workflow manually with the rebuild option selected. This rebuilds every image from scratch.
 
 Add new images to the [available images](./README.md#available-images) table too.
 
