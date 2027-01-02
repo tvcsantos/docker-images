@@ -1,5 +1,12 @@
 import fs from 'node:fs/promises';
-import axios from 'axios';
+
+const getJson = async (url, headers = {}) => {
+    const response = await fetch(url, { headers });
+    if (!response.ok) {
+        throw new Error(`Request to ${url} failed with status ${response.status}`);
+    }
+    return response.json();
+};
 
 // linux/arm64 and linux/arm64/v8 are the same platform, so drop the redundant variant.
 const normalizeVariant = (architecture, variant) =>
@@ -34,25 +41,23 @@ export default async function checkForUpdates({ core }) {
         case 'ghcr.io': {
             core.info(`Checking on GitHub Container Registry`);
             // 1. Request an anonymous pull token for this repo
-            const tokenResp = await axios.get('https://ghcr.io/token', {
-              params: {
+            const params = new URLSearchParams({
                 service: 'ghcr.io',
                 scope: `repository:${imageName}:pull`
-              },
-              auth: { username: "oauth2", password: GH_TOKEN }
             });
-            const token = tokenResp.data.token;
+            const credentials = Buffer.from(`oauth2:${GH_TOKEN}`).toString('base64');
+            const { token } = await getJson(`https://ghcr.io/token?${params}`, {
+                Authorization: `Basic ${credentials}`
+            });
             core.info("Received token for ghcr.io");
 
             // 2. Check the manifest for the given tag
             const manifestUrl = `https://ghcr.io/v2/${imageName}/manifests/${tag}`;
-            const manifestResp = await axios.get(manifestUrl, {
-              headers: {
+            const imageIndex = await getJson(manifestUrl, {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json'
-              }
             });
-            const images = manifestResp.data.manifests.map(manifest => {
+            const images = imageIndex.manifests.map(manifest => {
                 const {digest, platform} = manifest;
                 const {os, architecture, variant} = platform;
                 return {
@@ -67,8 +72,7 @@ export default async function checkForUpdates({ core }) {
         }
         case undefined: {
             core.info(`Checking on Docker Hub`);
-            const result = await axios.get(`https://registry.hub.docker.com/v2/repositories/${imageName}/tags/${tag}/`);
-            data = result.data;
+            data = await getJson(`https://registry.hub.docker.com/v2/repositories/${imageName}/tags/${tag}/`);
             break;
         }
         default:

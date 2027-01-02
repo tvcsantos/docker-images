@@ -15,17 +15,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        shell: bash
-        # language=bash
-        run: |
-          npm install --no-save fs.promises
-
       - name: Get Images from Manifest
         id: get-ids
         uses: actions/github-script@v9
@@ -54,18 +43,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        shell: bash
-        # language=bash
-        run: |
-          npm install --no-save fs.promises
-          npm install --no-save axios
-
       - name: Check for updates
         id: check-for-updates
         uses: actions/github-script@v9
@@ -83,7 +60,7 @@ jobs:
         if: steps.check-for-updates.outputs.result != ''
         uses: docker/setup-buildx-action@v4
 
-      - name: Login to Docuker Hub
+      - name: Login to Docker Hub
         if: steps.check-for-updates.outputs.result != ''
         uses: docker/login-action@v4
         with:
@@ -105,17 +82,11 @@ jobs:
 
       - name: Update Manifest
         if: steps.check-for-updates.outputs.result != ''
-        shell: bash
-        # language=bash
-        run: |
-          mv updatedManifest.json manifest.json
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          
-          if [ -n "$(git status --porcelain)" ]; then
-            git add manifest.json
-            git commit -m "feat: update manifest"
-            git push
-          else
-            echo "No changes to commit"
-          fi
+        uses: actions/github-script@v9
+        env:
+          CONFIGURATION_ID: ${{ matrix.id }}
+        with:
+          # language=typescript
+          script: |
+            const { default: updateManifest } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/update-manifest.mjs`);
+            await updateManifest({ core, exec });
