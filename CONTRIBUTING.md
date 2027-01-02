@@ -24,11 +24,11 @@ Each image needs a folder with a `Dockerfile` and a matching entry in [`manifest
 
 - `id` is the folder name. It also becomes the published image name.
 - `image` is the original image and tag, such as `hotio/radarr:latest`. Use the same one in the `FROM` line of your `Dockerfile`.
-- `registry` is `ghcr.io` for images on GitHub Container Registry. Leave it out for Docker Hub. Other registries aren't supported.
+- `registry` is `ghcr.io` for images on GitHub Container Registry. Leave it out for Docker Hub, and write official images with their `library/` prefix, such as `library/alpine:latest`. Other registries aren't supported.
 
 Leave out `platforms`. The [publish workflow](./.github/workflows/ci-publish.yml) fills it in and keeps it up to date.
 
-The workflow runs daily and can also be started manually by a maintainer. It compares the digests in `manifest.json` with the original image, then builds and publishes the platforms that changed. Editing a `Dockerfile` alone doesn't trigger a new build. To publish such a change before the original image is next updated, remove the `platforms` field from its manifest entry in the same pull request.
+The workflow runs daily and can also be started manually by a maintainer. It compares the digests in `manifest.json` with the original image, then rebuilds and publishes every platform if any of them changed. Editing a `Dockerfile` alone doesn't trigger a new build. To publish such a change before the original image is next updated, remove the `platforms` field from its manifest entry in the same pull request.
 
 Add new images to the [available images](./README.md#available-images) table too.
 

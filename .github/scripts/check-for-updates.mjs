@@ -1,8 +1,14 @@
 import fs from 'node:fs/promises';
 import axios from 'axios';
 
+// linux/arm64 and linux/arm64/v8 are the same platform, so drop the redundant variant.
+const normalizeVariant = (architecture, variant) =>
+    architecture === 'arm64' && variant === 'v8' ? undefined : variant || undefined;
+
 // Compares the digests in manifest.json with the registry, writes updatedManifest.json
-// and returns the platforms to rebuild as a comma-separated string.
+// and returns the platforms to build as a comma-separated string, or an empty string when
+// nothing changed. Any change returns every platform, because publishing only some of them
+// would drop the others from the tag.
 export default async function checkForUpdates({ core }) {
     const { CONFIGURATION_ID, GH_TOKEN } = process.env;
 
@@ -48,10 +54,11 @@ export default async function checkForUpdates({ core }) {
             });
             const images = manifestResp.data.manifests.map(manifest => {
                 const {digest, platform} = manifest;
-                const {os, architecture} = platform;
+                const {os, architecture, variant} = platform;
                 return {
                     architecture,
                     os,
+                    variant,
                     digest
                 };
             });
@@ -70,29 +77,42 @@ export default async function checkForUpdates({ core }) {
 
     core.info(`Received data for image ${image}: ${JSON.stringify(data, null, 2)}`);
 
-    const platformsToUpdate = [];
+    const supportedPlatforms = [];
+    let updateRequired = false;
 
     for (const hubImage of (data.images || [])) {
         const {architecture, os, digest} = hubImage;
+        const variant = normalizeVariant(architecture, hubImage.variant);
 
-        let platform = platforms.find(p => p.architecture === architecture && p.os === os);
+        // Skip attestations (unknown/unknown) and platforms the Linux runner can't build
+        if (os !== 'linux' || architecture === 'unknown') {
+            core.info(`Skipping unsupported platform ${os}/${architecture}`);
+            continue;
+        }
+
+        let platform = platforms.find(p =>
+            p.architecture === architecture &&
+            p.os === os &&
+            normalizeVariant(p.architecture, p.variant) === variant
+        );
 
         if (!platform) {
-            platform = {architecture, os};
+            platform = {architecture, os, ...(variant && {variant})};
             configuration.platforms.push(platform);
         }
 
-        const platformId = `${platform.os}/${platform.architecture}`;
+        const platformId = [os, architecture, variant].filter(Boolean).join('/');
+        supportedPlatforms.push(platformId);
 
         if (platform.digest !== digest) {
             core.info(`Image ${image} has a new digest for platform ${platformId}. Update required.`);
             platform.digest = digest;
-            platformsToUpdate.push(platformId);
+            updateRequired = true;
         } else {
-            core.info(`Image ${image} has the same digest for platform ${platformId}. No update required.`);
+            core.info(`Image ${image} has the same digest for platform ${platformId}.`);
         }
     }
 
     await fs.writeFile('updatedManifest.json', JSON.stringify(manifest, null, 2));
-    return platformsToUpdate.join(',');
+    return updateRequired ? supportedPlatforms.join(',') : '';
 }
