@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">docker-images</title>
+  <desc id="d">A stack of container image layers with one extra layer being added on top</desc>
+  <rect x="1" y="1" width="1278" height="318" rx="20" fill="#111A24" stroke="#263545" stroke-width="2"/>
+  <text x="80" y="160" fill="#F0F5FA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="76" font-weight="700" letter-spacing="-2">docker-images</text>
+  <text x="82" y="214" fill="#A3B4C5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="29">The images you use, plus the tools they’re missing.</text>
+  <path fill="#2A3A4B" d="M890 222L1030 272v20L890 242z"/><path fill="#1F2C3A" d="M1170 222L1030 272v20L1170 242z"/><path fill="#3A4D61" d="M1030 172L1170 222L1030 272L890 222z"/>
+  <path fill="#2A3A4B" d="M890 190L1030 240v20L890 210z"/><path fill="#1F2C3A" d="M1170 190L1030 240v20L1170 210z"/><path fill="#3A4D61" d="M1030 140L1170 190L1030 240L890 190z"/>
+  <path fill="#2A3A4B" d="M890 158L1030 208v20L890 178z"/><path fill="#1F2C3A" d="M1170 158L1030 208v20L1170 178z"/><path fill="#3A4D61" d="M1030 108L1170 158L1030 208L890 158z"/>
+  <path d="M890 102V158M1170 102V158" stroke="#5A7088" stroke-width="2" stroke-dasharray="5 6" fill="none"/>
+  <path fill="#E8912B" d="M890 82L1030 132v20L890 102z"/><path fill="#C97516" d="M1170 82L1030 132v20L1170 102z"/><path fill="#FFB454" d="M1030 32L1170 82L1030 132L890 82z"/>
+  <path fill="#4A2900" d="M1023 60h14v16h23v12h-23v16h-14v-16h-23v-12h23z"/>
+</svg>
